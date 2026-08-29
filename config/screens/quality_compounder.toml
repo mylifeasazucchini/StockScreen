@@ -1,0 +1,24 @@
+# Quality Compounder — returns-and-profitability weighted.
+# (plan.md §3.6) Gates on ROIC and margin trend; valuation is secondary.
+name = "Quality Compounder"
+description = "High-return, stable-margin businesses — cheapness matters less than the quality of the franchise."
+
+[gates]
+min_history_years = 5
+fscore_min = 5
+altman_z_min = 1.1
+altman_z_safe = 2.6
+market_cap_floor_usd = 200_000_000
+dividend_mode = "off"          # retain-and-reinvest is a feature, not a bug, here
+roic_median_min = 0.09         # 5y median ROIC ≥ WACC proxy (9% default)
+margin_trend_slope_min = 0.0   # gross margin must not be deteriorating
+
+[weights]
+roic = 0.30
+gross_profitability = 0.25
+roe = 0.20
+earnings_yield = 0.15
+fcf_yield = 0.10
+
+[peer]
+min_peers = 8

@@ -1,0 +1,16 @@
+# config/sector_map.toml — ticker/ISIN → GICS sector + industry group + industry.
+# (plan.md §C1, §4.2) Hand-curated because no free source provides clean GICS
+# for all 5 venues. Populated in M7 (Nordics) and M2 (US, via SIC→GICS).
+#
+# Schema (one entry per company):
+#   [[company]]
+#   isin = "FI0009005961"        # preferred key (Nordic ticker collisions are real)
+#   ticker = "NOKIA"
+#   exchange = "HEL"
+#   gics_sector = "Information Technology"
+#   gics_industry_group = "Technology Hardware & Equipment"
+#   gics_industry = "Communications Equipment"
+#
+# EMPTY — to be filled during data ingestion.
+
+[[company]]

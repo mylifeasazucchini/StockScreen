@@ -1,0 +1,22 @@
+# Classic Deep Value — Graham-flavored.
+# (plan.md §3.6) Cheapness-heavy, quality gates relaxed, no dividend gate.
+name = "Classic Deep Value"
+description = "Graham-style: heavy weight on cheapness. Quality gates relaxed — this surface includes the cheap-but-mediocre names the flagship filters out."
+
+[gates]
+min_history_years = 5
+fscore_min = 5                 # F-Score kept (the classic quality check)
+altman_z_min = 1.1             # grey zone tolerated (no safe threshold enforced)
+market_cap_floor_usd = 100_000_000
+rev_decline_years_max = 6      # more tolerant of a struggling top line
+dividend_mode = "off"          # deep value is agnostic on dividends
+
+[weights]
+ev_ebit = 0.30
+pb = 0.20
+fcf_yield = 0.20
+ev_ebitda = 0.15
+ps = 0.15
+
+[peer]
+min_peers = 8

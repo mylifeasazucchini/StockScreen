@@ -1,0 +1,146 @@
+# config/metrics.toml — the shared metric library.
+# (plan.md §3.1 metric definitions, §3.3 applicability matrix, §3.4 weights)
+#
+# This file is the single source of truth for WHICH metrics exist and WHERE
+# each one applies. Screen presets (config/screens/*.toml) reference metric ids
+# and carry their own weights + gates.
+
+# ---------------------------------------------------------------------------
+# Sector archetypes — GICS sectors mapped to the 5 metric "archetypes" from the
+# §3.3 matrix. A metric doesn't apply uniformly across sectors: EV/EBIT is
+# meaningless for banks (debt is their raw material), P/B is meaningless for
+# asset-light tech (their assets are people and code), REITs need P/TBV.
+# ---------------------------------------------------------------------------
+[archetypes]
+cyclical    = ["Energy", "Materials", "Industrials", "Consumer Discretionary"]
+defensive   = ["Consumer Staples", "Health Care", "Communication Services", "Utilities"]
+tech        = ["Information Technology"]
+financials  = ["Financials"]
+real_estate = ["Real Estate"]
+
+# ---------------------------------------------------------------------------
+# Composite metrics. Each declares:
+#   id          stable key referenced by presets
+#   name        display label
+#   direction   lower_is_better | higher_is_better  (drives percentile scoring)
+#   formula     human-readable, for tooltips (plan.md §5.4)
+#   applicability   per-archetype status:
+#       primary   — first-class for this archetype
+#       apply     — normal applicability
+#       secondary — applicable but not first-class
+#       excluded  — do NOT use (would mislead)
+#   flag (optional) — per-metric caveat surfaced in the UI
+# ---------------------------------------------------------------------------
+
+[[metric]]
+id = "ev_ebit"
+name = "EV/EBIT"
+direction = "lower_is_better"
+formula = "enterprise value (market cap + debt - cash) / EBIT"
+applicability = { cyclical = "apply", defensive = "apply", tech = "apply", financials = "excluded", real_estate = "excluded" }
+
+[[metric]]
+id = "ev_ebitda"
+name = "EV/EBITDA"
+direction = "lower_is_better"
+formula = "enterprise value / EBITDA"
+applicability = { cyclical = "apply", defensive = "apply", tech = "apply", financials = "excluded", real_estate = "excluded" }
+
+[[metric]]
+id = "pe"
+name = "P/E"
+direction = "lower_is_better"
+formula = "market cap / net income"
+applicability = { cyclical = "apply", defensive = "apply", tech = "apply", financials = "apply", real_estate = "secondary" }
+flag = "for asset-light tech, a high P/E can be normal — treat cheapness here with suspicion"
+
+[[metric]]
+id = "pb"
+name = "P/B"
+direction = "lower_is_better"
+formula = "market cap / book equity"
+applicability = { cyclical = "secondary", defensive = "secondary", tech = "excluded", financials = "primary", real_estate = "primary" }
+
+[[metric]]
+id = "ps"
+name = "P/S"
+direction = "lower_is_better"
+formula = "market cap / revenue"
+applicability = { cyclical = "apply", defensive = "apply", tech = "apply", financials = "excluded", real_estate = "secondary" }
+
+[[metric]]
+id = "fcf_yield"
+name = "FCF yield"
+direction = "higher_is_better"
+formula = "free cash flow (operating cash flow - capex) / market cap"
+applicability = { cyclical = "apply", defensive = "apply", tech = "apply", financials = "excluded", real_estate = "excluded" }
+
+[[metric]]
+id = "div_yield"
+name = "Dividend yield"
+direction = "higher_is_better"
+formula = "dividends per share / price"
+applicability = { cyclical = "apply", defensive = "apply", tech = "secondary", financials = "apply", real_estate = "apply" }
+
+[[metric]]
+id = "div_fcf_coverage"
+name = "Dividend / FCF coverage"
+direction = "lower_is_better"
+formula = "dividends paid / free cash flow"
+applicability = { cyclical = "apply", defensive = "apply", tech = "apply", financials = "excluded", real_estate = "secondary" }
+flag = "coverage < 1 means the dividend is paid from FCF; > 1 means it is debt- or dilution-funded"
+
+[[metric]]
+id = "earnings_yield"
+name = "Earnings yield"
+direction = "higher_is_better"
+formula = "EBIT / enterprise value"
+applicability = { cyclical = "apply", defensive = "apply", tech = "apply", financials = "excluded", real_estate = "excluded" }
+
+[[metric]]
+id = "roic"
+name = "ROIC"
+direction = "higher_is_better"
+formula = "EBIT * (1 - tax rate) / invested capital (equity + debt - cash)"
+applicability = { cyclical = "apply", defensive = "apply", tech = "apply", financials = "excluded", real_estate = "excluded" }
+
+[[metric]]
+id = "roe"
+name = "ROE"
+direction = "higher_is_better"
+formula = "net income / book equity"
+applicability = { cyclical = "apply", defensive = "apply", tech = "apply", financials = "primary", real_estate = "apply" }
+
+[[metric]]
+id = "gross_profitability"
+name = "Gross profitability"
+direction = "higher_is_better"
+formula = "gross profit / total assets (Novy-Marx)"
+applicability = { cyclical = "apply", defensive = "apply", tech = "apply", financials = "excluded", real_estate = "excluded" }
+
+[[metric]]
+id = "ptbv"
+name = "P/TBV"
+direction = "lower_is_better"
+formula = "market cap / tangible book value (book equity - goodwill & intangibles)"
+applicability = { cyclical = "excluded", defensive = "excluded", tech = "excluded", financials = "primary", real_estate = "primary" }
+
+# ---------------------------------------------------------------------------
+# Default composite weights (plan.md §3.4). The flagship's balanced set.
+# Presets override this table; weights are renormalized over the metrics that
+# actually apply to a company (plan.md §3.5 layer 3).
+# ---------------------------------------------------------------------------
+[weights]
+ev_ebit = 0.25
+fcf_yield = 0.20
+roic = 0.20
+pb = 0.10
+gross_profitability = 0.10
+div_fcf_coverage = 0.15
+
+# ---------------------------------------------------------------------------
+# Goodwill flag (plan.md §3.3): when goodwill + intangibles exceed this share of
+# total assets, P/B is auto-excluded for that company (asset value is distorted).
+# ---------------------------------------------------------------------------
+[goodwill]
+exclude_pb_above_share = 0.40

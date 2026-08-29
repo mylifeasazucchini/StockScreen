@@ -1,0 +1,21 @@
+# Dividend Income — yield-focused with payout discipline.
+# (plan.md §3.6) Dividend yield scored, payout ≤ 80% of FCF, cuts_only dividend mode.
+name = "Dividend Income"
+description = "Sustainable dividend payers: high yield, but only where the payout is covered by cash flow."
+
+[gates]
+min_history_years = 5
+fscore_min = 5
+altman_z_min = 1.1
+market_cap_floor_usd = 200_000_000
+dividend_mode = "cuts_only"
+payout_max = 0.8               # dividends ≤ 80% of FCF (else the yield is fragile)
+
+[weights]
+div_yield = 0.35
+div_fcf_coverage = 0.25
+fcf_yield = 0.20
+pe = 0.20
+
+[peer]
+min_peers = 8

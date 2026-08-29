@@ -1,0 +1,27 @@
+# Invest & Forget v1 — the flagship preset.
+# (plan.md §3.6) Balanced cheapness + quality + consistency; dividend mode cuts_only.
+name = "Invest & Forget v1"
+description = "Flagship: deep value with hard quality gates. Cheapness counts only after the business passes safety + consistency checks."
+
+[gates]
+# Hard gates — all must pass (plan.md §3.4 stage 1).
+fcf_consistency = 0.7          # ≥ 70% of years (min 5) with positive FCF
+min_history_years = 5          # fewer FYs than this → "insufficient history"
+interest_coverage_min = 3.0    # EBIT / interest expense (ex-Financials)
+altman_z_min = 1.1             # Z'' distress floor; 1.1–2.6 = grey zone (allowed, flagged)
+altman_z_safe = 2.6            # Z'' safe threshold
+fscore_min = 5                 # Piotroski F-Score floor
+market_cap_floor_usd = 200_000_000
+rev_decline_years_max = 5      # reject if revenue declined in ≥6 of last 8 years
+dividend_mode = "cuts_only"    # cuts_only | strict_continuity | off
+
+[weights]
+ev_ebit = 0.25
+fcf_yield = 0.20
+roic = 0.20
+pb = 0.10
+gross_profitability = 0.10
+div_fcf_coverage = 0.15
+
+[peer]
+min_peers = 8                  # fewer sector peers → fall back to sector level, flag "thin peer set"

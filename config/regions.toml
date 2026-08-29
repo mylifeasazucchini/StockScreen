@@ -1,0 +1,19 @@
+# config/regions.toml — regions, venues, currencies, and global defaults.
+# (plan.md §4.2)
+
+[[region]]
+id = "us"
+name = "USA"
+exchanges = ["NYSE", "NASDAQ", "AMEX"]
+currencies = ["USD"]
+
+[[region]]
+id = "nordics"
+name = "Nordics"
+exchanges = ["HEL", "STO", "OSE", "CPH"]
+currencies = ["EUR", "SEK", "NOK", "DKK"]
+
+[defaults]
+market_cap_floor_usd = 200_000_000   # default floor (user-adjustable knob, plan.md §3.6)
+min_history_years = 5
+wacc_proxy = 0.09                    # static per-country proxy until v2 computes real WACC
