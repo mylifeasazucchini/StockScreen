@@ -1122,6 +1122,8 @@ name = "ss-db"
 version = "0.1.0"
 dependencies = [
  "rusqlite",
+ "ss-core",
+ "ss-data",
 ]
 
 [[package]]

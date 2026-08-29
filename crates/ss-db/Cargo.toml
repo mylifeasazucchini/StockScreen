@@ -6,4 +6,6 @@ license.workspace = true
 description = "SQLite persistence: schema migrations, repositories, warehouse queries."
 
 [dependencies]
+ss-core = { path = "../ss-core" }
+ss-data = { path = "../ss-data" }
 rusqlite = { workspace = true }

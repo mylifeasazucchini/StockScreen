@@ -3,9 +3,9 @@
 //! Schema (plan.md §5.2): `company`, `fundamentals_annual`, `price_daily`,
 //! `fx_rates`, `metric_cache`, `screen_runs`, `ingest_watermarks`.
 //!
-//! Repositories (M4) will layer query helpers over this. For M0, only the
-//! migration runner exists.
+//! `migrate` runs the schema; `write` provides ingest-time persistence helpers.
 
 pub mod migrate;
+pub mod write;
 
 pub use migrate::migrate;
