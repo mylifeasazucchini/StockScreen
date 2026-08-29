@@ -98,6 +98,20 @@ fn split_flags(s: Option<String>) -> Vec<String> {
     .unwrap_or_default()
 }
 
+/// List GICS sectors present in the warehouse with their covered-company counts,
+/// sorted descending by count (for the GUI sector picker).
+pub fn load_sectors(conn: &Connection) -> rusqlite::Result<Vec<(String, usize)>> {
+    let mut stmt = conn.prepare(
+        "SELECT gics_sector, COUNT(*) FROM company
+         WHERE active = 1 AND gics_sector IS NOT NULL
+         GROUP BY gics_sector ORDER BY COUNT(*) DESC",
+    )?;
+    let rows = stmt
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<Result<Vec<(String, usize)>, _>>()?;
+    Ok(rows)
+}
+
 /// Update `company.gics_sector` / `gics_industry_group` from a TSV of
 /// `ticker<TAB>sector<TAB>sub_industry`. Returns how many rows were updated.
 pub fn enrich_sectors(conn: &Connection, path: &str) -> Result<usize, String> {

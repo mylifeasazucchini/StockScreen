@@ -52,6 +52,9 @@ pub struct ScreenResult {
     /// 0–100 composite score (renormalized over applicable metrics).
     pub score: f64,
     pub metric_percentiles: Vec<MetricPercentile>,
+    /// Gate-only metrics (F-Score, Z'', interest coverage, …) — not part of the
+    /// composite, but surfaced so the UI can show them.
+    pub gate_metrics: Vec<(String, Option<f64>)>,
 }
 
 /// Metrics computed for gate evaluation only (not in `config/metrics.toml`,
@@ -204,6 +207,10 @@ pub fn run_screen(
             failed_gates,
             score,
             metric_percentiles: percentiles,
+            gate_metrics: GATE_METRICS
+                .iter()
+                .map(|&m| (m.to_string(), vals.get(m).copied().flatten()))
+                .collect(),
         });
     }
 

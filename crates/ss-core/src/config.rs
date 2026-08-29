@@ -35,13 +35,13 @@ pub enum DividendMode {
     Off,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct GoodwillConfig {
     /// Above this share of total assets, P/B is auto-excluded per company.
     pub exclude_pb_above_share: f64,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct MetricDef {
     pub id: String,
     pub name: String,
@@ -53,7 +53,7 @@ pub struct MetricDef {
     pub flag: Option<String>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct MetricsConfig {
     /// archetype name → list of GICS sectors that map to it.
     pub archetypes: HashMap<String, Vec<String>>,
@@ -103,7 +103,7 @@ impl MetricsConfig {
     }
 }
 
-#[derive(Debug, Default, Deserialize)]
+#[derive(Debug, Default, Clone, Deserialize)]
 pub struct Gates {
     pub fcf_consistency: Option<f64>,
     pub min_history_years: Option<i32>,
@@ -119,12 +119,12 @@ pub struct Gates {
     pub payout_max: Option<f64>,
 }
 
-#[derive(Debug, Default, Deserialize)]
+#[derive(Debug, Default, Clone, Deserialize)]
 pub struct PeerConfig {
     pub min_peers: usize,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct ScreenPreset {
     pub name: String,
     #[serde(default)]

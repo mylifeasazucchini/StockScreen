@@ -1,0 +1,145 @@
+# Plain-language tooltips for every metric, gate, flag, and score (plan.md §5.4).
+# Keys match metric ids in metrics.toml, gate ids in the screen presets, and
+# dq_flag names. The GUI renders these on a "?" affordance.
+# Fields: what / good / caveat / source (source defaults below if omitted).
+
+[ev_ebit]
+what = "Enterprise value ÷ operating profit (EBIT). Enterprise value = market cap + debt − cash, so it prices the whole business, not just the shares."
+good = "Lower is cheaper. For a stable industrial, below ~8 is genuinely cheap; 8–14 is fair; above ~20 is pricey."
+caveat = "Ignores how much a business must reinvest (capex). Capital-hungry companies look cheaper than they really are — cross-check FCF yield."
+source = "EBIT from the latest 10-K; market cap from the current price."
+
+[ev_ebitda]
+what = "Like EV/EBIT but using EBITDA, which adds back depreciation and amortisation (non-cash charges)."
+good = "Lower is cheaper. Useful for comparing companies with very different asset bases."
+caveat = "Depreciation is a real cost for many businesses — EBITDA can flatter asset-heavy firms. A low EV/EBITDA with a high EV/EBIT means heavy capex."
+
+[pe]
+what = "Price ÷ earnings per share. How many years of current profit you're paying for the company."
+good = "Lower is cheaper; 10–15 is typical for a steady business. Compare only within a sector."
+caveat = "Can look cheapest right before an earnings collapse — a low P/E on falling earnings is a trap, not a bargain. Useless when earnings are negative."
+
+[pb]
+what = "Price ÷ book value (assets minus liabilities). What you pay versus what the company owns on paper."
+good = "Below ~1 is cheap on paper; classic value hunters like <1.5 for industrials."
+caveat = "Meaningless for asset-light software — their assets are people and code, not factories. Also skewed by big goodwill from acquisitions."
+
+[ps]
+what = "Market cap ÷ revenue. Used when profits are temporarily depressed or negative."
+good = "Lower is cheaper; <1 is very cheap for a profitable business."
+caveat = "Revenue says nothing about profitability — a low P/S on a money-losing company is not value."
+
+[fcf_yield]
+what = "Free cash flow ÷ market cap. Free cash flow = operating cash flow − capex — the cash actually left over for owners."
+good = "Higher is better. 5%+ is healthy; 8–10% is excellent value."
+caveat = "One great year isn't a trend — check the 10-year sparkline. A high yield from a shrinking business is a value trap."
+
+[div_yield]
+what = "Trailing dividend ÷ price. The cash return you get just for holding."
+good = "Higher is better for income, but 5%+ often signals the market doubts the dividend."
+caveat = "A very high yield can mean the dividend is about to be cut. This screener treats an actual cut as a red flag."
+
+[div_fcf_coverage]
+what = "Dividends paid ÷ free cash flow. The fraction of spare cash eaten by the dividend."
+good = "Below ~0.8 means the dividend is comfortably covered. Above 1.0 means it's paid from debt or new shares — unsustainable."
+caveat = "Doesn't apply if the company pays no dividend (that's fine for a compounder)."
+
+[earnings_yield]
+what = "EBIT ÷ enterprise value — the 'earnings yield' version that compares the operating return to the price of the whole business."
+good = "Higher is better; comparable to a bond yield (6%+ is attractive vs bonds)."
+caveat = "Same caveat as EV/EBIT: it ignores reinvestment needs."
+
+[roic]
+what = "Return on invested capital: operating profit after tax ÷ the capital actually deployed in the business."
+good = "Higher is better. 12–15%+ sustained for years is the hallmark of a quality compounder."
+caveat = "Not meaningful for banks and REITs — their 'capital' isn't comparable to an industrial's."
+
+[roe]
+what = "Return on equity: net income ÷ shareholders' equity."
+good = "Higher is better; 12–15%+ is strong."
+caveat = "Can be inflated by buybacks (shrinking equity) or heavy debt — a high ROE with a weak balance sheet is fragile."
+
+[gross_profitability]
+what = "Gross profit ÷ total assets — the Novy-Marx measure of raw pricing power and efficiency."
+good = "Higher is better; it's a strong predictor of future returns on its own."
+caveat = "Doesn't apply to banks/insurers, which have no meaningful 'gross profit'."
+
+[ptbv]
+what = "Price ÷ tangible book value (book value minus intangibles like goodwill)."
+good = "Lower is cheaper. Used for banks/REITs, where most assets are tangible."
+caveat = "Only meaningful for banks/REITs; for other sectors P/B (or EV/EBIT) is the right lens."
+
+[fcf_consistency]
+what = "The fraction of the last ~10 years the company generated positive free cash flow."
+good = "Higher is better. The screener's flagship gate wants ≥ 0.7 — positive FCF in most years."
+caveat = "Young or cyclical companies legitimately have lumpy FCF; this gate deliberately favours boring, reliable compounders."
+
+[interest_coverage]
+what = "EBIT ÷ interest expense. How many times over the company can pay its interest bill from operating profit."
+good = "Above 3× is comfortable; below 1.5× is a warning sign."
+caveat = "Not applied to financials (their business model is interest itself)."
+
+[altman_z]
+what = "Altman Z''-score: a 4-factor bankruptcy-risk score from working capital, retained earnings, EBIT, and leverage."
+good = "Above 2.6 is 'safe', 1.1–2.6 is the 'grey zone', below 1.1 signals distress."
+caveat = "Built for manufacturers — less reliable for financials, and it can't predict sudden fraud or macro shocks."
+
+[fscore]
+what = "Piotroski F-Score (0–9): nine yes/no checks on profitability, leverage, liquidity, and efficiency versus the prior year."
+good = "7–9 is strong; the screener's gate wants ≥ 5 (better than coin-flip quality)."
+caveat = "A backward-looking measure — it scores what already happened, not what's coming."
+
+[rev_decline_years]
+what = "How many of the last ~10 years revenue shrank versus the prior year."
+good = "Zero is ideal; the screener flags companies shrinking in most years."
+caveat = "A one-off cyclical dip is normal; persistent decline is structural and value-trappy."
+
+[roic_median_5y]
+what = "The median ROIC over the last five years — smooths one good/bad year into a durable signal."
+good = "Higher and steadier is better; the quality preset wants ≥ 9%."
+caveat = "Same as ROIC: not meaningful for banks/REITs."
+
+[margin_trend_slope]
+what = "The 5-year trend in gross margin — is pricing power improving or eroding?"
+good = "Positive (rising margins) is the mark of a moat widening; flat is fine; falling is a warning."
+caveat = "Margins revert to the mean — a steeply rising margin often invites competition."
+
+[debt_ebitda]
+what = "Total debt ÷ EBITDA. How many years of cash earnings it would take to repay all debt."
+good = "Below ~2–3× is comfortable; above 4× is leveraged."
+caveat = "EBITDA ignores interest and capex — cross-check interest coverage."
+
+[net_debt_ebitda]
+what = "(Debt − cash) ÷ EBITDA — the same as debt/EBITDA but crediting the cash pile."
+good = "Lower is safer; negative means the company is net-cash (no net debt at all)."
+caveat = "Cash can be trapped overseas or earmarked; net debt can understate risk."
+
+[score]
+what = "A 0–100 percentile composite: how cheap+high-quality this company is versus its own sector across all applicable metrics."
+good = "Higher is better; it's the ranking, not an absolute verdict."
+caveat = "Percentile means 'relative to peers' — a strong sector can hide a mediocre company, and a weak sector can flatter a mediocre one."
+
+[convergence]
+what = "How many of the four screen presets this company passes (e.g. 3/4)."
+good = "More is better — passing several independent lenses at once is the 'best of the best' signal."
+caveat = "Each preset has different gates, so a 1/4 isn't bad; it just means the company fits one specific style."
+
+[revenue_negative]
+what = "Data-quality flag: this company reported negative revenue, which shouldn't happen for a real operating business."
+good = "You want this flag absent."
+caveat = "Usually a data or classification error; the company is excluded from affected metrics rather than silently scored wrong."
+
+[equity_negative]
+what = "Data-quality flag: shareholders' equity is negative (liabilities exceed assets)."
+good = "You want this absent — negative equity often means heavy losses or aggressive buybacks."
+caveat = "Some healthy businesses run negative equity from buybacks; still, P/B and ROE are meaningless here."
+
+[ebitda_missing_dna]
+what = "Data-quality flag: EBITDA couldn't be derived from the filing (depreciation & amortisation not reported)."
+good = "You want this absent, or at least understood."
+caveat = "The company is scored on EV/EBIT and other metrics instead — no number is fabricated."
+
+[dividend]
+what = "Dividend discipline gate. In 'cuts_only' mode, only an actual dividend cut fails; a company that has never paid a dividend passes with a note."
+good = "No cuts in the last 10 years."
+caveat = "Zero-dividend compounders are NOT penalised — the screener cares about cuts, not about paying one at all."
