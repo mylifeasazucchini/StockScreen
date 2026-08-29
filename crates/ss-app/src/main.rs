@@ -100,6 +100,16 @@ struct App {
 
     detail: Option<String>,
     error: Option<String>,
+
+    // Task 24: data refresh + health
+    db_path: String,
+    universe_path: String,
+    health: Option<ss_db::health::HealthReport>,
+    refresh: Option<backend::RefreshHandle>,
+    /// Last completed refresh summary (shown in the rail).
+    refresh_note: Option<String>,
+    /// Search filter over the results table.
+    search: String,
 }
 
 impl App {
@@ -166,6 +176,11 @@ impl App {
             .map(|c| (c.ticker.clone(), c.name.clone()))
             .collect();
 
+        // Task 24: compute initial health from the DB (best effort).
+        let health = Connection::open(db_path)
+            .ok()
+            .and_then(|conn| ss_db::health::health_report(&conn, now_unix()).ok());
+
         Self {
             metrics,
             presets,
@@ -183,6 +198,12 @@ impl App {
             has_run: false,
             detail: None,
             error,
+            db_path: db_path.to_string(),
+            universe_path: format!("{config_dir}/universes/sp500.tsv"),
+            health,
+            refresh: None,
+            refresh_note: None,
+            search: String::new(),
         }
     }
 
@@ -273,6 +294,80 @@ impl App {
 
     fn snapshot_for(&self, ticker: &str) -> Option<&CompanySnapshot> {
         self.snapshots.iter().find(|c| c.ticker == ticker)
+    }
+
+    /// Task 24: kick off a background refresh (skips already-ingested companies).
+    fn start_refresh(&mut self) {
+        if self.refresh.is_some() {
+            return; // already running
+        }
+        self.refresh_note = None;
+        self.refresh = Some(backend::spawn_refresh(
+            &self.db_path,
+            &self.universe_path,
+            true,
+        ));
+    }
+
+    /// Task 24: called every frame — consume finished refresh reports, reload data.
+    fn poll_refresh(&mut self) {
+        let Some(r) = &self.refresh else { return };
+        let Some(report) = r.take_report() else {
+            return;
+        };
+
+        // Refresh finished (ok, failed, or errored) — reload + recompute health.
+        let note = if report.cancelled {
+            format!(
+                "refresh cancelled at {} — ok={} failed={} skipped={}",
+                report.done_count(),
+                report.ok,
+                report.failed,
+                report.skipped
+            )
+        } else if report.ok + report.skipped > 0 {
+            format!(
+                "refresh done — ok={} failed={} skipped={} ({:.0}s)",
+                report.ok, report.failed, report.skipped, report.elapsed_secs
+            )
+        } else if let Some((who, err)) = report.failures.first() {
+            format!("refresh failed: {who} {err}")
+        } else {
+            "refresh finished".into()
+        };
+        self.refresh_note = Some(note);
+        self.refresh = None;
+
+        self.reload_from_db();
+    }
+
+    /// Reload snapshots/sectors/health from the warehouse (post-refresh).
+    fn reload_from_db(&mut self) {
+        let Ok(conn) = Connection::open(&self.db_path) else {
+            return;
+        };
+        match (
+            ss_db::query::load_snapshots(&conn),
+            ss_db::query::load_sectors(&conn),
+        ) {
+            (Ok(s), Ok(sec)) => {
+                self.snapshots = s;
+                self.sectors = sec;
+                self.names = self
+                    .snapshots
+                    .iter()
+                    .map(|c| (c.ticker.clone(), c.name.clone()))
+                    .collect();
+                self.health = ss_db::health::health_report(&conn, now_unix()).ok();
+            }
+            (Err(e), _) | (_, Err(e)) => {
+                self.error = Some(format!("reload after refresh: {e}"));
+            }
+        }
+        // Results are stale relative to new data — force a re-run.
+        if self.has_run {
+            self.run_screen();
+        }
     }
 
     fn preset_pass_counts(&self) -> Vec<(String, usize, usize)> {
@@ -367,6 +462,13 @@ fn read(p: &str) -> String {
     std::fs::read_to_string(p).unwrap_or_else(|e| panic!("read {p}: {e}"))
 }
 
+fn now_unix() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+}
+
 // ── Entry ──────────────────────────────────────────────────────────────────
 fn main() -> eframe::Result {
     let args: Vec<String> = std::env::args().collect();
@@ -399,6 +501,9 @@ fn arg_val(args: &[String], flag: &str) -> Option<String> {
 // ── App shell ──────────────────────────────────────────────────────────────
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        // Task 24: consume any finished refresh before drawing.
+        self.poll_refresh();
+
         egui::Panel::left("rail")
             .exact_size(264.0)
             .resizable(false)
@@ -506,6 +611,68 @@ impl App {
             // Start (pinned to bottom)
             ui.with_layout(egui::Layout::bottom_up(egui::Align::Center), |ui| {
                 ui.add_space(8.0);
+
+                // Task 24: Refresh data + live progress
+                if let Some(r) = &self.refresh {
+                    // Refresh running: show progress + cancel
+                    let p = r.progress();
+                    let frac = p
+                        .as_ref()
+                        .map(|p| p.done as f32 / p.total.max(1) as f32)
+                        .unwrap_or(0.0);
+                    let label = p
+                        .as_ref()
+                        .map(|p| {
+                            format!("{}/{} · {} ok · {} failed", p.done, p.total, p.ok, p.failed)
+                        })
+                        .unwrap_or_else(|| "starting...".into());
+                    ui.label(
+                        egui::RichText::new(format!("Refreshing: {label}"))
+                            .size(11.5)
+                            .color(ACCENT),
+                    );
+                    let bar = egui::ProgressBar::new(frac).text(label.clone());
+                    ui.add(bar);
+                    if ui
+                        .button(egui::RichText::new("Cancel refresh").size(12.0))
+                        .clicked()
+                    {
+                        r.request_cancel();
+                    }
+                } else {
+                    let btn = egui::Button::new(
+                        egui::RichText::new("Refresh data")
+                            .size(12.5)
+                            .color(TEXT)
+                            .strong(),
+                    )
+                    .fill(SURFACE_2)
+                    .stroke(egui::Stroke::new(1.0, BORDER))
+                    .corner_radius(egui::CornerRadius::same(8))
+                    .min_size(egui::vec2(ui.available_width(), 32.0));
+                    if ui.add(btn).clicked() {
+                        self.start_refresh();
+                    }
+                    // Data freshness note (from health)
+                    if let Some(h) = &self.health {
+                        let (color, note) = match h.price_age_days {
+                            Some(a) if a <= 7 => (GOOD, h.headline()),
+                            Some(a) if a <= 30 => (AMBER, h.headline()),
+                            Some(_) => (BAD, h.headline()),
+                            None => (MUTED, "no price data".into()),
+                        };
+                        ui.label(
+                            egui::RichText::new(format!("prices: {note}"))
+                                .size(10.5)
+                                .color(color),
+                        );
+                    }
+                    if let Some(note) = &self.refresh_note {
+                        ui.label(egui::RichText::new(note).size(10.5).color(MUTED));
+                    }
+                }
+
+                ui.add_space(10.0);
                 let btn = egui::Button::new(
                     egui::RichText::new("Start Screener")
                         .size(15.0)
@@ -542,31 +709,175 @@ impl App {
             .show(ui, |ui| {
                 self.ui_summary(ui);
                 ui.add_space(12.0);
+                self.ui_table_toolbar(ui);
+                ui.add_space(6.0);
                 self.ui_table(ui);
             });
+    }
+
+    /// Task 24 + UX: search box + row count, sits between summary and table.
+    fn ui_table_toolbar(&mut self, ui: &mut egui::Ui) {
+        ui.horizontal(|ui| {
+            let visible = self.visible_rows().len();
+            ui.label(
+                egui::RichText::new(format!("{} rows", visible))
+                    .size(11.5)
+                    .color(MUTED),
+            );
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let search = egui::TextEdit::singleline(&mut self.search)
+                    .hint_text("Filter by ticker or name...")
+                    .desired_width(220.0);
+                ui.add(search);
+            });
+        });
+    }
+
+    /// Rows after the search filter is applied (case-insensitive, substring).
+    fn visible_rows(&self) -> Vec<usize> {
+        if self.search.trim().is_empty() {
+            return (0..self.rows.len()).collect();
+        }
+        let q = self.search.trim().to_lowercase();
+        self.rows
+            .iter()
+            .enumerate()
+            .filter(|(_, r)| {
+                r.ticker.to_lowercase().contains(&q) || r.name.to_lowercase().contains(&q)
+            })
+            .map(|(i, _)| i)
+            .collect()
     }
 
     fn ui_empty_state(&mut self, ui: &mut egui::Ui) {
         ui.centered_and_justified(|ui| {
             ui.add_space(80.0);
-            ui.label(
-                egui::RichText::new("StockScreen")
-                    .size(26.0)
-                    .strong()
-                    .color(ACCENT),
-            );
-            ui.add_space(6.0);
-            ui.label(
-                egui::RichText::new("Screen for deep-value, invest-and-forget companies")
-                    .size(15.0)
-                    .color(MUTED),
-            );
-            ui.add_space(4.0);
-            ui.label(
-                egui::RichText::new("Pick a sector and presets on the left, then Start Screener.")
+            ui.vertical(|ui| {
+                ui.label(
+                    egui::RichText::new("StockScreen")
+                        .size(26.0)
+                        .strong()
+                        .color(ACCENT),
+                );
+                ui.add_space(6.0);
+                ui.label(
+                    egui::RichText::new("Screen for deep-value, invest-and-forget companies")
+                        .size(15.0)
+                        .color(MUTED),
+                );
+                ui.add_space(4.0);
+                ui.label(
+                    egui::RichText::new(
+                        "Pick a sector and presets on the left, then Start Screener.",
+                    )
                     .size(14.0)
                     .color(MUTED),
-            );
+                );
+
+                // Task 24: data health card in the empty state
+                if let Some(h) = &self.health {
+                    ui.add_space(18.0);
+                    card(ui, |ui| {
+                        ui.label(
+                            egui::RichText::new("Data health")
+                                .strong()
+                                .size(13.0)
+                                .color(ACCENT),
+                        );
+                        ui.add_space(6.0);
+                        ui.horizontal(|ui| {
+                            ui.label(egui::RichText::new("companies").size(12.0).color(MUTED));
+                            ui.with_layout(
+                                egui::Layout::right_to_left(egui::Align::Center),
+                                |ui| {
+                                    ui.label(
+                                        egui::RichText::new(format!("{}", h.companies))
+                                            .monospace()
+                                            .strong(),
+                                    );
+                                },
+                            );
+                        });
+                        ui.horizontal(|ui| {
+                            ui.label(
+                                egui::RichText::new("with fundamentals")
+                                    .size(12.0)
+                                    .color(MUTED),
+                            );
+                            ui.with_layout(
+                                egui::Layout::right_to_left(egui::Align::Center),
+                                |ui| {
+                                    ui.label(
+                                        egui::RichText::new(format!("{}", h.with_fundamentals))
+                                            .monospace()
+                                            .strong(),
+                                    );
+                                },
+                            );
+                        });
+                        ui.horizontal(|ui| {
+                            ui.label(egui::RichText::new("with prices").size(12.0).color(MUTED));
+                            ui.with_layout(
+                                egui::Layout::right_to_left(egui::Align::Center),
+                                |ui| {
+                                    ui.label(
+                                        egui::RichText::new(format!("{}", h.with_prices))
+                                            .monospace()
+                                            .strong(),
+                                    );
+                                },
+                            );
+                        });
+                        ui.horizontal(|ui| {
+                            ui.label(egui::RichText::new("prices as of").size(12.0).color(MUTED));
+                            ui.with_layout(
+                                egui::Layout::right_to_left(egui::Align::Center),
+                                |ui| {
+                                    let (color, text) = match h.price_age_days {
+                                        Some(a) if a <= 7 => (GOOD, h.headline()),
+                                        Some(a) if a <= 30 => (AMBER, h.headline()),
+                                        Some(_) => (BAD, h.headline()),
+                                        None => (MUTED, "no price data".into()),
+                                    };
+                                    ui.label(
+                                        egui::RichText::new(text).monospace().strong().color(color),
+                                    );
+                                },
+                            );
+                        });
+                        if h.stale_fundamentals > 0 {
+                            ui.horizontal(|ui| {
+                                ui.label(
+                                    egui::RichText::new("stale fundamentals (>3y)")
+                                        .size(11.5)
+                                        .color(AMBER),
+                                );
+                                ui.with_layout(
+                                    egui::Layout::right_to_left(egui::Align::Center),
+                                    |ui| {
+                                        ui.label(
+                                            egui::RichText::new(format!(
+                                                "{}",
+                                                h.stale_fundamentals
+                                            ))
+                                            .monospace()
+                                            .color(AMBER),
+                                        );
+                                    },
+                                );
+                            });
+                        }
+                        ui.add_space(4.0);
+                        ui.label(
+                            egui::RichText::new(
+                                "use Refresh data (bottom left) to update the warehouse",
+                            )
+                            .size(10.5)
+                            .color(MUTED),
+                        );
+                    });
+                }
+            });
         });
     }
 
@@ -673,8 +984,9 @@ impl App {
                 }
             })
             .body(|body| {
-                body.rows(38.0, self.rows.len(), |mut row| {
-                    let i = row.index();
+                let visible = self.visible_rows();
+                body.rows(38.0, visible.len(), |mut row| {
+                    let i = visible[row.index()];
                     let r = &self.rows[i];
                     let selected = self.detail.as_deref() == Some(r.ticker.as_str());
                     row.set_selected(selected);
@@ -761,6 +1073,68 @@ fn sort_triangle(ui: &mut egui::Ui, desc: bool) {
     ));
 }
 
+/// Painter-drawn status marks (check / cross) — the bundled fonts lack the
+/// `✓`/`✗`/`✕` glyphs, so text versions render as tofu boxes.
+fn check_mark(ui: &mut egui::Ui, ok: bool) {
+    let s = 9.0;
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(s, s), egui::Sense::hover());
+    let c = rect.center();
+    let color = if ok { GOOD } else { BAD };
+    let stroke = egui::Stroke::new(1.6, color);
+    let p = ui.painter();
+    if ok {
+        p.add(egui::Shape::line_segment(
+            [
+                egui::pos2(c.x - s * 0.36, c.y + 0.02 * s),
+                egui::pos2(c.x - s * 0.08, c.y + s * 0.30),
+            ],
+            stroke,
+        ));
+        p.add(egui::Shape::line_segment(
+            [
+                egui::pos2(c.x - s * 0.08, c.y + s * 0.30),
+                egui::pos2(c.x + s * 0.40, c.y - s * 0.28),
+            ],
+            stroke,
+        ));
+    } else {
+        p.add(egui::Shape::line_segment(
+            [
+                egui::pos2(c.x - s * 0.30, c.y - s * 0.30),
+                egui::pos2(c.x + s * 0.30, c.y + s * 0.30),
+            ],
+            stroke,
+        ));
+        p.add(egui::Shape::line_segment(
+            [
+                egui::pos2(c.x + s * 0.30, c.y - s * 0.30),
+                egui::pos2(c.x - s * 0.30, c.y + s * 0.30),
+            ],
+            stroke,
+        ));
+    }
+}
+
+/// Painter-drawn close (✕) button for the detail panel header.
+fn close_mark(ui: &mut egui::Ui) -> bool {
+    let s = 11.0;
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(s, s), egui::Sense::click());
+    let c = rect.center();
+    let color = if resp.hovered() { TEXT } else { MUTED };
+    let stroke = egui::Stroke::new(1.6, color);
+    let p = ui.painter();
+    let k = s * 0.32;
+    p.add(egui::Shape::line_segment(
+        [egui::pos2(c.x - k, c.y - k), egui::pos2(c.x + k, c.y + k)],
+        stroke,
+    ));
+    p.add(egui::Shape::line_segment(
+        [egui::pos2(c.x + k, c.y - k), egui::pos2(c.x - k, c.y + k)],
+        stroke,
+    ));
+    resp.clicked()
+}
+
 fn right_num(ui: &mut egui::Ui, text: &str, color: egui::Color32) {
     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
         ui.label(
@@ -804,7 +1178,7 @@ impl App {
         egui::ScrollArea::vertical().show(ui, |ui| {
             // Header
             ui.horizontal(|ui| {
-                if ui.button("✕").clicked() {
+                if close_mark(ui) {
                     self.detail = None;
                 }
                 ui.add_space(4.0);
@@ -850,8 +1224,7 @@ impl App {
                 ui.add_space(4.0);
                 for (name, passed, failed) in &passes {
                     ui.horizontal(|ui| {
-                        let (mark, color) = if *passed { ("✓", GOOD) } else { ("✗", BAD) };
-                        ui.colored_label(color, egui::RichText::new(mark).strong());
+                        check_mark(ui, *passed);
                         ui.label(name);
                         if !failed.is_empty() {
                             ui.label(

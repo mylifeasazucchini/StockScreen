@@ -30,11 +30,11 @@
 - [X] 19. End-to-end fixture → screen test
 
 ## M5 — GUI (egui)
-- [ ] 20. Shell + region/sector pickers + Start Screener
-- [ ] 21. Results table + convergence column + tinting
-- [ ] 22. Detail view + "?" tooltips
-- [ ] 23. config/tooltips.toml
-- [ ] 24. Refresh data + data-health view
+- [X] 20. Shell + region/sector pickers + Start Screener
+- [X] 21. Results table + convergence column + tinting
+- [X] 22. Detail view + "?" tooltips
+- [X] 23. config/tooltips.toml
+- [X] 24. Refresh data + data-health view
 - [ ] 25. Settings + Advanced thresholds panel
 
 ## M6 — Hardening

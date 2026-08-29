@@ -13,21 +13,24 @@ pub enum YahooError {
     NoResult,
 }
 
+/// A source of daily prices. Isolated so ingest can be tested offline and the
+/// provider swapped (plan.md risk R3).
+pub trait PriceProvider {
+    fn daily_prices(
+        &self,
+        symbol: &str,
+        period1: i64,
+        period2: i64,
+        currency: &str,
+    ) -> Result<Vec<PriceBar>, YahooError>;
+}
+
 pub struct YahooClient {
     client: reqwest::blocking::Client,
 }
 
-impl YahooClient {
-    pub fn new() -> Result<Self, YahooError> {
-        Ok(Self {
-            client: reqwest::blocking::Client::builder()
-                .user_agent("Mozilla/5.0")
-                .build()?,
-        })
-    }
-
-    /// Fetch daily prices over a unix-epoch `[period1, period2]` range (seconds).
-    pub fn daily_prices(
+impl PriceProvider for YahooClient {
+    fn daily_prices(
         &self,
         symbol: &str,
         period1: i64,
@@ -40,6 +43,16 @@ impl YahooClient {
         let resp = self.client.get(&url).send()?;
         let v: serde_json::Value = resp.error_for_status()?.json()?;
         parse_chart(&v, currency)
+    }
+}
+
+impl YahooClient {
+    pub fn new() -> Result<Self, YahooError> {
+        Ok(Self {
+            client: reqwest::blocking::Client::builder()
+                .user_agent("Mozilla/5.0")
+                .build()?,
+        })
     }
 }
 

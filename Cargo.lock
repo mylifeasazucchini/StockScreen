@@ -3729,6 +3729,7 @@ dependencies = [
  "rusqlite",
  "serde",
  "ss-core",
+ "ss-data",
  "ss-db",
  "toml",
 ]
@@ -3757,6 +3758,7 @@ dependencies = [
 name = "ss-db"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "rusqlite",
  "serde_json",
  "ss-core",
