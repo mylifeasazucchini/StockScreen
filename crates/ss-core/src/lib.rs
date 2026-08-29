@@ -11,6 +11,7 @@
 pub mod config;
 pub mod metrics;
 pub mod model;
+pub mod screen;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
