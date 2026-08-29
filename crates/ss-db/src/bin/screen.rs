@@ -28,10 +28,10 @@ fn main() {
         .map(|n| load_preset(&read(&format!("{cfg_dir}/screens/{n}.toml"))).expect(n))
         .collect();
 
-    let mut conn = Connection::open(&db).expect("open db");
+    let conn = Connection::open(&db).expect("open db");
 
     if let Some(sf) = sectors {
-        let n = ss_db::query::enrich_sectors(&mut conn, &sf).expect("enrich sectors");
+        let n = ss_db::query::enrich_sectors(&conn, &sf).expect("enrich sectors");
         println!("enriched sectors for {n} companies\n");
     }
 

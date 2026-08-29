@@ -26,8 +26,8 @@
 - [X] 17. Full screen pipeline + per-preset snapshot tests
 
 ## M4 — DB queries + wiring
-- [ ] 18. Repository queries + metric_cache + screen_runs
-- [ ] 19. End-to-end fixture → screen test
+- [X] 18. Repository queries + metric_cache + screen_runs
+- [X] 19. End-to-end fixture → screen test
 
 ## M5 — GUI (egui)
 - [ ] 20. Shell + region/sector pickers + Start Screener
