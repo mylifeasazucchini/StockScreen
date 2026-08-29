@@ -1,0 +1,11 @@
+[package]
+name = "ss-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "egui/eframe desktop GUI — thin over ss-core queries."
+
+[dependencies]
+# Populated in M5 (plan.md §6): eframe + egui + egui_plot.
+# The GUI is deliberately a thin shell over ss-core; this keeps the
+# screener logic testable and makes the egui → Slint/other pivot cheap (risk R5).

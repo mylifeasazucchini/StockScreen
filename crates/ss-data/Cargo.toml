@@ -1,0 +1,11 @@
+[package]
+name = "ss-data"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Data providers (EDGAR, Yahoo, Nasdaq Nordic, ESEF), normalization, FX, ingest jobs."
+
+[dependencies]
+# Populated in M2 (plan.md §6): reqwest + tokio for HTTP, Frankfurter for FX.
+# Providers are behind a `FundamentalsProvider`/`PriceProvider` trait so any
+# source is swappable (plan.md §4.1, risk R1/R3).

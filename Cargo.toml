@@ -1,0 +1,26 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/ss-core",
+    "crates/ss-data",
+    "crates/ss-db",
+    "crates/ss-app",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = ""
+
+[workspace.dependencies]
+# Shared crate versions pinned here so every member stays in lockstep.
+# Added per-phase (see plan.md §6): serde in M3, reqwest/tokio in M2,
+# rusqlite in M3, eframe/egui in M5. Kept out of M0 to keep the scaffold
+# compiling instantly.
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
+
+[profile.release]
+lto = "thin"
+strip = true

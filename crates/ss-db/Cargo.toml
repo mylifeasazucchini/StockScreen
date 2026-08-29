@@ -1,0 +1,9 @@
+[package]
+name = "ss-db"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "SQLite persistence: schema migrations, repositories, warehouse queries."
+
+[dependencies]
+# Populated in M3 (plan.md §6): rusqlite (bundled). Schema DDL is plan.md §5.2.

@@ -1,0 +1,16 @@
+# Rust
+/target
+
+# Local data warehouse + logs (plan.md §5.1)
+/data/*.sqlite
+/data/*.sqlite-*
+/data/logs/
+
+# User overrides (plan.md §3.6 adjustability principle) — never commit local tweaks
+/config/overrides/
+
+# Editor/OS noise
+.idea/
+.vscode/
+*.swp
+.DS_Store
