@@ -18,12 +18,12 @@
 - [X] 11. Full US ingest job (token bucket, watermark, resumable)
 
 ## M3 — Metrics engine (ss-core)
-- [ ] 12. Domain types + hand-computed golden tests per metric
-- [ ] 13. F-Score + Z'' vs published worked examples
-- [ ] 14. Consistency metrics + graceful window degradation
-- [ ] 15. Applicability matrix engine (from TOML)
-- [ ] 16. Percentile + composite scorer
-- [ ] 17. Full screen pipeline + per-preset snapshot tests
+- [X] 12. Domain types + hand-computed golden tests per metric
+- [X] 13. F-Score + Z'' vs published worked examples
+- [X] 14. Consistency metrics + graceful window degradation
+- [X] 15. Applicability matrix engine (from TOML)
+- [X] 16. Percentile + composite scorer
+- [X] 17. Full screen pipeline + per-preset snapshot tests
 
 ## M4 — DB queries + wiring
 - [ ] 18. Repository queries + metric_cache + screen_runs
