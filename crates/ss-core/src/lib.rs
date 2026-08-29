@@ -8,6 +8,7 @@
 //! Hard rule (plan.md §5.1): this crate depends on nothing but `std` + `serde`.
 //! No I/O, no DB, no network. That keeps the screener math unit-testable forever.
 
+pub mod metrics;
 pub mod model;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
