@@ -15,7 +15,7 @@
 - [X] 8. GAAP tag mapping table + dq_flags + sanity checks
 - [X] 9. FX via Frankfurter
 - [X] 10. CIK mapping (company_tickers) + Yahoo price ingest
-- [ ] 11. Full US ingest job (token bucket, watermark, resumable)
+- [X] 11. Full US ingest job (token bucket, watermark, resumable)
 
 ## M3 — Metrics engine (ss-core)
 - [ ] 12. Domain types + hand-computed golden tests per metric
