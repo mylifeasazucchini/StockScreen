@@ -9,3 +9,4 @@ description = "SQLite persistence: schema migrations, repositories, warehouse qu
 ss-core = { path = "../ss-core" }
 ss-data = { path = "../ss-data" }
 rusqlite = { workspace = true }
+serde_json = "1"

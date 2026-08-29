@@ -100,3 +100,36 @@ pub fn insert_price(conn: &Connection, company_id: i64, p: &PriceBar) -> rusqlit
     )?;
     Ok(())
 }
+
+/// Persist a screen run (compact summary of results) for auditability.
+pub fn save_screen_run(
+    conn: &Connection,
+    screen_name: &str,
+    region: &str,
+    results: &[ss_core::screen::ScreenResult],
+) -> rusqlite::Result<()> {
+    let ran_at = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+        .to_string();
+    let summary: Vec<serde_json::Value> = results
+        .iter()
+        .map(|r| {
+            serde_json::json!({
+                "ticker": r.ticker,
+                "score": (r.score * 10.0).round() / 10.0,
+                "passed": r.passed,
+                "sector": r.gics_sector,
+                "failed": r.failed_gates.iter().map(|g| g.gate.clone()).collect::<Vec<_>>(),
+            })
+        })
+        .collect();
+    let results_json = serde_json::to_string(&summary).unwrap_or_else(|_| "[]".into());
+    conn.execute(
+        "INSERT INTO screen_runs (screen_name, region, sector, ran_at, params_json, results_json)
+         VALUES (?1, ?2, NULL, ?3, '{}', ?4)",
+        params![screen_name, region, ran_at, results_json],
+    )?;
+    Ok(())
+}
