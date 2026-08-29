@@ -5,9 +5,10 @@
 //! hard screen gates and the sector-relative composite score (§3.4), and the
 //! per-sector metric applicability matrix (§3.3).
 //!
-//! Hard rule (plan.md §5.1): this crate depends on nothing but `std` + `serde`.
-//! No I/O, no DB, no network. That keeps the screener math unit-testable forever.
+//! Hard rule (plan.md §5.1): this crate depends on nothing but `std` + `serde` +
+//! `toml` (config deserialization). No network, no DB, no filesystem.
 
+pub mod config;
 pub mod metrics;
 pub mod model;
 
