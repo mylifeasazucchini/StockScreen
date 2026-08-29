@@ -94,3 +94,16 @@ nothing here blocks the M2–M6 US-first sequence.
 - Build the tag-stitching table (per-tag date ranges) — the confirmed hard part of
   EDGAR ingestion.
 - Frankfurter FX endpoint not yet spiked (trivial, but do it in M2 task 9).
+
+## 5. M2 task 11 run results (2026-08-29, S&P 500 universe)
+- **335/341 ingested ok, 1 failed (XOM), 5 skipped (smoke-test dups).** ~708s.
+- Warehouse: 340 companies, 6,119 fundamentals rows (FY 2006–2026), 915,056 daily
+  price rows. Zero companies with empty fundamentals.
+- **XOM failure = CIK succession, not a bug.** `company_tickers.json` maps ticker
+  `XOM` → CIK 2115436 ("ExxonMobil Holdings Corp", the entity from Exxon's 2025
+  reincorporation), which has only 4 quarterly `10-Q` filings and **no annual 10-K
+  yet**. Full history lives at the historical CIK 34088 (45 × 10-K). The normalizer
+  correctly returned "no annual fundamentals" — honest refusal over silent wrongness.
+  Fix (follow-up): resolve CIK succession — when a CIK has no annual history, fall
+  back to the former CIK via EDGAR's submissions/former-name records. Expected to
+  affect a handful of reincorporated/merged names over the full US universe.
