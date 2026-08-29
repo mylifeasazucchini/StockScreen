@@ -13,8 +13,8 @@
 ## M2 — US ingestion (ss-data)
 - [X] 7. FundamentalsProvider trait + EDGAR impl + canonical mapping (fixture TDD)
 - [ ] 8. GAAP tag mapping table + dq_flags + sanity checks
-- [ ] 9. FX via Frankfurter
-- [ ] 10. CIK mapping (company_tickers) + Yahoo price ingest
+- [X] 9. FX via Frankfurter
+- [X] 10. CIK mapping (company_tickers) + Yahoo price ingest
 - [ ] 11. Full US ingest job (token bucket, watermark, resumable)
 
 ## M3 — Metrics engine (ss-core)
