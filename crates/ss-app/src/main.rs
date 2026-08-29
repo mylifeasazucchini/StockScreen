@@ -374,7 +374,9 @@ fn main() -> eframe::Result {
     let db = arg_val(&args, "--db").unwrap_or_else(|| "data/us.sqlite".to_string());
 
     let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default().with_inner_size([1240.0, 800.0]),
+        viewport: egui::ViewportBuilder::default()
+            .with_inner_size([1240.0, 800.0])
+            .with_min_inner_size([960.0, 620.0]),
         ..Default::default()
     };
     eframe::run_native(
@@ -621,49 +623,52 @@ impl App {
             .resizable(true)
             .sense(egui::Sense::click())
             .cell_layout(egui::Layout::left_to_right(egui::Align::Center))
-            .column(Column::exact(40.0)) // rank
-            .column(Column::initial(200.0).at_least(140.0)) // name
-            .column(Column::exact(52.0)) // convergence
-            .column(Column::exact(62.0)) // score
-            .column(Column::exact(74.0)) // ev/ebit
-            .column(Column::exact(74.0)) // fcf yield
-            .column(Column::exact(74.0)) // roic
-            .column(Column::exact(64.0)) // f-score
+            .column(Column::exact(40.0)) // rank (fixed)
+            .column(Column::remainder().at_least(160.0)) // name — fills remaining width
+            .column(Column::initial(56.0)) // convergence
+            .column(Column::initial(66.0)) // score
+            .column(Column::initial(80.0)) // ev/ebit
+            .column(Column::initial(80.0)) // fcf yield
+            .column(Column::initial(80.0)) // roic
+            .column(Column::initial(70.0)) // f-score
             .header(28.0, |mut h| {
-                for (label, key) in [
-                    ("#", None),
-                    ("Company", None),
-                    ("Conv", Some(SortKey::Convergence)),
-                    ("Score", Some(SortKey::Score)),
-                    ("EV/EBIT", Some(SortKey::EvEbit)),
-                    ("FCF yld", Some(SortKey::FcfYield)),
-                    ("ROIC", Some(SortKey::Roic)),
-                    ("F-Score", Some(SortKey::Fscore)),
+                for (label, key, tip) in [
+                    ("#", None, None),
+                    ("Company", None, None),
+                    ("Conv", Some(SortKey::Convergence), Some("convergence")),
+                    ("Score", Some(SortKey::Score), Some("score")),
+                    ("EV/EBIT", Some(SortKey::EvEbit), Some("ev_ebit")),
+                    ("FCF yld", Some(SortKey::FcfYield), Some("fcf_yield")),
+                    ("ROIC", Some(SortKey::Roic), Some("roic")),
+                    ("F-Score", Some(SortKey::Fscore), Some("fscore")),
                 ] {
                     h.col(|ui| {
-                        let text = match key {
-                            Some(k) if self.sort == k => {
-                                let a = if self.sort_desc { "↓" } else { "↑" };
-                                format!("{label} {a}")
-                            }
-                            _ => label.to_string(),
-                        };
-                        let is_num = key.is_some() || label == "#";
-                        let resp = ui.add(
-                            egui::Button::new(egui::RichText::new(text).size(12.0).color(MUTED))
+                        ui.horizontal(|ui| {
+                            let resp = ui.add(
+                                egui::Button::new(
+                                    egui::RichText::new(label).size(12.0).color(MUTED),
+                                )
                                 .frame(false),
-                        );
-                        if resp.clicked() {
-                            if let Some(k) = key {
-                                let desc = if self.sort == k {
-                                    !self.sort_desc
-                                } else {
-                                    true
-                                };
-                                resort = Some((k, desc));
+                            );
+                            if resp.clicked() {
+                                if let Some(k) = key {
+                                    let desc = if self.sort == k {
+                                        !self.sort_desc
+                                    } else {
+                                        true
+                                    };
+                                    resort = Some((k, desc));
+                                }
                             }
-                        }
-                        let _ = is_num;
+                            if let Some(k) = key {
+                                if self.sort == k {
+                                    sort_triangle(ui, self.sort_desc);
+                                }
+                            }
+                            if let Some(tip) = tip {
+                                self.tooltips.help_ui(ui, tip);
+                            }
+                        });
                     });
                 }
             })
@@ -673,9 +678,6 @@ impl App {
                     let r = &self.rows[i];
                     let selected = self.detail.as_deref() == Some(r.ticker.as_str());
                     row.set_selected(selected);
-                    if row.response().clicked() {
-                        open_detail = Some(r.ticker.clone());
-                    }
 
                     row.col(|ui| {
                         ui.label(
@@ -715,6 +717,10 @@ impl App {
                             r.fscore.map(|_| TEXT).unwrap_or(MUTED),
                         );
                     });
+
+                    if row.response().clicked() {
+                        open_detail = Some(r.ticker.clone());
+                    }
                 });
             });
 
@@ -727,6 +733,32 @@ impl App {
             self.detail = Some(t);
         }
     }
+}
+
+/// Draw a small filled triangle (up/down) for the sort indicator — painter-based,
+/// so it renders regardless of which glyphs the font includes.
+fn sort_triangle(ui: &mut egui::Ui, desc: bool) {
+    let s = 8.0;
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(s, s), egui::Sense::hover());
+    let c = rect.center();
+    let points = if desc {
+        vec![
+            egui::pos2(c.x - s * 0.5, c.y - s * 0.35),
+            egui::pos2(c.x + s * 0.5, c.y - s * 0.35),
+            egui::pos2(c.x, c.y + s * 0.4),
+        ]
+    } else {
+        vec![
+            egui::pos2(c.x - s * 0.5, c.y + s * 0.35),
+            egui::pos2(c.x + s * 0.5, c.y + s * 0.35),
+            egui::pos2(c.x, c.y - s * 0.4),
+        ]
+    };
+    ui.painter().add(egui::Shape::convex_polygon(
+        points,
+        TEXT,
+        egui::Stroke::NONE,
+    ));
 }
 
 fn right_num(ui: &mut egui::Ui, text: &str, color: egui::Color32) {

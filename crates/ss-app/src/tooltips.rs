@@ -40,12 +40,13 @@ impl Tooltips {
     /// Render a "?" affordance + tooltip if a tooltip exists for `id`.
     pub fn help_ui(&self, ui: &mut egui::Ui, id: &str) {
         if let Some(t) = self.get(id) {
-            let resp = ui.small_button("?").on_hover_text(format!(
-                "{}\n\nWhat good looks like: {}\n\nWhen it doesn't apply: {}\n\n{}",
-                t.what, t.good, t.caveat, t.source
-            ));
-            // mark the label (metric name) that precedes it — the caller decides.
-            let _ = resp;
+            // Stable Id per metric so the hover tooltip survives relayout/resize.
+            ui.push_id(("help", id), |ui| {
+                ui.small_button("?").on_hover_text(format!(
+                    "{}\n\nWhat good looks like: {}\n\nWhen it doesn't apply: {}\n\n{}",
+                    t.what, t.good, t.caveat, t.source
+                ));
+            });
         }
     }
 }
