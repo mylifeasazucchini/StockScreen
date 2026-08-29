@@ -6,6 +6,4 @@ license.workspace = true
 description = "Pure domain logic: financial metrics, screen gates, sector-relative scoring. No I/O."
 
 [dependencies]
-# ss-core depends on nothing but std (+ serde for (de)serialization of domain types).
-# This is a hard rule (plan.md §5.1): the screener math must stay testable
-# without a DB or network, forever.
+serde = { workspace = true }

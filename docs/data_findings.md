@@ -27,6 +27,41 @@ AAPL's `Revenues` tag spans only **2015–2018**; from 2019 onward the value mov
 mandatory, and it will bite on more than revenue — expect it for cash-flow and
 debt tags too.
 
+### Critical: `fy` is NOT the value's year (EDGAR companyfacts semantics)
+This is the single most important ingestion gotcha, discovered during M2 TDD:
+- The `fy` field is the **filing's** fiscal year. A single 10-K carries its annual
+  value **plus** comparative prior years **plus** quarterly breakdowns — all stamped
+  with the same `fy`. Example: AAPL's FY2018 10-K `Revenues` has 11 entries all
+  `fy=2018`, `fp=FY`, `form=10-K`, spanning end-dates 2016→2018.
+- `fp == "FY"` means "from an annual filing", **not** "is an annual value" (the
+  quarterly breakdown values also carry `fp=FY`).
+- The **reliable** signals are:
+  1. **Duration concepts** (income/cash-flow): annual iff `end − start ≥ 350 days`.
+  2. **Instant concepts** (balance sheet): annual iff `form ∈ {10-K, 10-K/A}`.
+  3. **Fiscal year = calendar year of `end`.** This is the cross-company convention
+     used everywhere (plan.md §4.3 note 5); a company's own FY label is not used.
+  4. **Restatements**: same `end` date across filings → last occurrence (latest
+     filing) wins. This means "latest restated" numbers, not point-in-time — fine
+     for a going-forward screener (plan C7).
+- This also resolved the earlier "AAPL revenue reads 365.8B not 383.3B" confusion:
+  that was `fy`-based misreading. With `end`-based extraction, FY2023 revenue is
+  correctly **383,285M** (matches headline net sales).
+
+### Note: `companyfacts` has no ticker
+`companyfacts` returns `cik` (integer), `entityName`, `facts` — **no ticker**. The
+CIK→ticker join comes from `company_tickets.json` (task 10), not from this endpoint.
+
+### companyfacts vs frames (ingestion strategy note)
+Both endpoints are viable for the full-market ingest:
+- **companyfacts** (implemented in M2): 1 request/company → full history + name +
+  point-in-time semantics; ~4,000 requests for the US market; needs the extraction
+  rules above.
+- **frames** (verified, §4.4): ~25 concepts × ~16 years ≈ 400 requests, clean annual
+  rows, but calendar-frame-aligned and no ticker.
+Decision: normalize via `companyfacts` (self-contained, richer per-company model);
+frames remains the fallback bulk path. This is documented so task 11 can pick the
+cheaper path if rate limits bite.
+
 ### Confirmed: two fields have no single tag → derive
 - **EBITDA** = `OperatingIncomeLoss` + `DepreciationDepletionAndAmortization` (and
   amortization of intangibles where split out). No single us-gaap EBITDA tag.
