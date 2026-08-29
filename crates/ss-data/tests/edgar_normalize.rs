@@ -86,3 +86,44 @@ fn fundamentals_are_sorted_by_year() {
     assert_eq!(years, sorted);
     assert!(!years.is_empty());
 }
+
+#[test]
+fn healthy_company_has_no_hard_dq_flags() {
+    // AAPL is healthy: revenue/equity flags would be real red flags and must never
+    // appear. (`ebitda_missing_dna` is allowed on early years — early EDGAR filings
+    // sometimes lack a D&A tag, so that flag is honest, not a bug.)
+    let c = normalize();
+    for f in &c.fundamentals {
+        assert!(
+            !f.dq_flags
+                .iter()
+                .any(|x| x == "revenue_nonpositive" || x == "negative_equity"),
+            "FY{} unexpectedly flagged: {:?}",
+            f.fiscal_year,
+            f.dq_flags
+        );
+    }
+    // A recent, fully-tagged year should be entirely clean.
+    assert!(by_year(&c, 2023).dq_flags.is_empty());
+}
+
+#[test]
+fn dq_flags_trigger_on_bad_data() {
+    let v: Value = serde_json::from_str(
+        r#"{
+            "cik": 1, "entityName": "SickCo",
+            "facts": {"us-gaap": {
+                "Revenues": {"units": {"USD": [{"start":"2022-01-01","end":"2022-12-31","val":-100.0,"fp":"FY","fy":2022,"form":"10-K"}]}},
+                "OperatingIncomeLoss": {"units": {"USD": [{"start":"2022-01-01","end":"2022-12-31","val":10.0,"fp":"FY","fy":2022,"form":"10-K"}]}},
+                "StockholdersEquity": {"units": {"USD": [{"end":"2022-12-31","val":-500.0,"fp":"FY","fy":2022,"form":"10-K"}]}}
+            }}
+        }"#,
+    )
+    .unwrap();
+    let c = normalize_companyfacts(&v).unwrap();
+    assert_eq!(c.fundamentals.len(), 1);
+    let f = &c.fundamentals[0];
+    assert!(f.dq_flags.contains(&"revenue_nonpositive".to_string()));
+    assert!(f.dq_flags.contains(&"negative_equity".to_string()));
+    assert!(f.dq_flags.contains(&"ebitda_missing_dna".to_string()));
+}

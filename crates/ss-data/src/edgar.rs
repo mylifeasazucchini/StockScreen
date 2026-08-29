@@ -208,11 +208,26 @@ pub fn normalize_companyfacts(json: &Value) -> Result<NormalizedCompany, EdgarEr
             (None, None) => None,
         };
 
+        let revenue = get("revenue");
+        let total_equity = get("total_equity");
+
+        // Data-quality flags (plan.md §3.5): never silently drop bad data.
+        let mut dq_flags = Vec::new();
+        if matches!(revenue, Some(r) if r <= 0.0) {
+            dq_flags.push("revenue_nonpositive".to_string());
+        }
+        if matches!(total_equity, Some(e) if e < 0.0) {
+            dq_flags.push("negative_equity".to_string());
+        }
+        if ebitda.is_none() && ebit.is_some() {
+            dq_flags.push("ebitda_missing_dna".to_string());
+        }
+
         fundamentals.push(FundamentalsAnnual {
             fiscal_year: fy,
             fiscal_period_end: None, // populated in task 8 (needs per-year `end` tracking)
             source: "edgar".into(),
-            revenue: get("revenue"),
+            revenue,
             gross_profit: get("gross_profit"),
             ebit,
             ebitda,
@@ -222,7 +237,7 @@ pub fn normalize_companyfacts(json: &Value) -> Result<NormalizedCompany, EdgarEr
             fcf,
             dividends_paid: get("dividends_paid"),
             total_assets: get("total_assets"),
-            total_equity: get("total_equity"),
+            total_equity,
             total_debt,
             cash: get("cash"),
             goodwill_intangibles: get("goodwill"),
@@ -232,7 +247,7 @@ pub fn normalize_companyfacts(json: &Value) -> Result<NormalizedCompany, EdgarEr
             current_liabilities: get("current_liabilities"),
             retained_earnings: get("retained_earnings"),
             eff_tax_rate: None,
-            dq_flags: Vec::new(),
+            dq_flags,
         });
     }
     fundamentals.sort_by_key(|f| f.fiscal_year);
