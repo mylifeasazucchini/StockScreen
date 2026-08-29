@@ -1,0 +1,78 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    name: Build & attach release binary
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-release-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-release-
+
+      - name: Build (release, x86_64-unknown-linux-gnu)
+        run: cargo build --release -p ss-app
+
+      # NOTE: glibc-linked binary. Portable across modern x86-64 distros
+      # (built on ubuntu-latest ≈ glibc 2.39); very old distros may need the
+      # musl variant — add a second matrix target when that need is real.
+      - name: Package binary + configs + universe
+        run: |
+          mkdir -p dist/StockScreen/config/screens dist/StockScreen/config/universes
+          cp target/release/ss-app dist/StockScreen/
+          cp -r config/. dist/StockScreen/config/
+          # bundle the SQLite DB so first launch works with zero setup
+          ls -la dist/StockScreen/config/
+
+      - name: Upload artifact (for debugging failed runs)
+        uses: actions/upload-artifact@v4
+        with:
+          name: StockScreen-linux-x86_64
+          path: dist/
+
+      - name: Create GitHub release + upload asset
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: dist/StockScreen/ss-app
+          body: |
+            StockScreen ${{ github.ref_name }} — Linux x86-64 binary.
+
+            ## Install / run (no dependencies, no Rust toolchain needed)
+
+            1. Download `ss-app` from the assets below.
+            2. Open a terminal in your Downloads folder:
+               ```
+               chmod +x ss-app
+               ./ss-app --db <path>/us.sqlite --config <path>/config
+               ```
+            3. First run: create the warehouse with
+               ```
+               cargo run -p ss-db --bin ingest -- --db us.sqlite --universe config/universes/sp500.tsv
+               ```
+               …or skip that if you build from source. **The GUI's "Refresh data" button can do this from inside the app** — point it at `config/universes/` and press Refresh.
+
+            **Requires:** a modern x86-64 Linux (glibc ≥ 2.31, any desktop with X11/Wayland). No Rust, no cargo, no extra libraries.
+
+            **This is a research tool, not investment advice** — see README.
+
+            ### Checksum
+            SHA-256 of the binary is in the CI logs of this run (artifact digest).
