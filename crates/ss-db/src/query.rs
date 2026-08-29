@@ -9,13 +9,14 @@ use ss_core::screen::CompanySnapshot;
 /// `CompanySnapshot`, ready for `run_screen`. Skips companies with no sector or
 /// no price (can't be screened).
 pub fn load_snapshots(conn: &Connection) -> rusqlite::Result<Vec<CompanySnapshot>> {
-    let mut stmt = conn.prepare("SELECT id, ticker, gics_sector FROM company WHERE active = 1")?;
-    let rows: Vec<(i64, String, Option<String>)> = stmt
-        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+    let mut stmt =
+        conn.prepare("SELECT id, ticker, name, gics_sector FROM company WHERE active = 1")?;
+    let rows: Vec<(i64, String, Option<String>, Option<String>)> = stmt
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?
         .collect::<Result<_, _>>()?;
 
     let mut out = Vec::with_capacity(rows.len());
-    for (id, ticker, sector) in rows {
+    for (id, ticker, name, sector) in rows {
         let Some(sector) = sector else { continue };
         let Some(price) = latest_price(conn, id)? else {
             continue;
@@ -27,6 +28,7 @@ pub fn load_snapshots(conn: &Connection) -> rusqlite::Result<Vec<CompanySnapshot
         // Peer set = GICS sector (11 sectors, ~20-80 names each). Sub-industry is
         // too fine for percentile ranking — plan.md C2.
         out.push(CompanySnapshot {
+            name: name.unwrap_or_else(|| ticker.clone()),
             ticker,
             gics_sector: sector.clone(),
             peer_key: sector,

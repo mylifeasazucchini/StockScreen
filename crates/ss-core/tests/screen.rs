@@ -85,6 +85,7 @@ fn declining() -> Vec<FundamentalsAnnual> {
 fn snap(ticker: &str, price: f64, years: Vec<FundamentalsAnnual>) -> CompanySnapshot {
     CompanySnapshot {
         ticker: ticker.to_string(),
+        name: ticker.to_string(),
         gics_sector: "Industrials".to_string(),
         peer_key: "Industrials".to_string(),
         fundamentals: years,

@@ -15,6 +15,7 @@ use crate::model::FundamentalsAnnual;
 #[derive(Debug, Clone)]
 pub struct CompanySnapshot {
     pub ticker: String,
+    pub name: String,
     pub gics_sector: String,
     /// Peer-group key for percentile ranking (industry group, or sector as
     /// fallback — plan.md C2).

@@ -99,6 +99,7 @@ mod tests {
     fn snap(ticker: &str) -> CompanySnapshot {
         CompanySnapshot {
             ticker: ticker.into(),
+            name: ticker.into(),
             gics_sector: "Industrials".into(),
             peer_key: "Industrials".into(),
             fundamentals: improving(),
