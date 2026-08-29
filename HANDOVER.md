@@ -1,7 +1,7 @@
 # StockScreen — Session Handover
 
 **Date:** 2026-08-29 · **Author:** Hermes agent (session with zucc)
-**Status:** Milestones M0–M5 complete. Usable USA-only desktop app (Linux). Nordics + hardening are the next sessions.
+**Status:** Milestones M0–M6 complete. **Usable USA-only app shipped** (Linux). Nordics (M7) is next.
 
 This document is written so a fresh agent can pick up the project without re-deriving context. Point them at this file, `plan.md`, and `docs/data_findings.md`.
 
@@ -82,16 +82,17 @@ Dead ends already ruled out (see `docs/data_findings.md`): Stooq (JS proof-of-wo
 
 ---
 
-## 5. What's done (M0–M5, all committed, CI green)
+## 5. What's done (M0–M6, all committed, CI green)
 
 - **M0** — workspace scaffold, config TOMLs, migrations (+idempotency tests).
 - **M1** — US data spike; EDGAR/Yahoo/Frankfurter verified; findings documented.
-- **M2** — US ingestion: EDGAR normalizer (+fixture TDD), dq_flags, Frankfurter, Yahoo, CIK map, ingest CLI. **Full S&P 500 ingest ran: 335/341 ok**, 1 failed (XOM CIK succession), 5 skipped (smoke dupes).
+- **M2** — US ingestion: EDGAR normalizer (+fixture TDD), dq_flags, Frankfurter, Yahoo, CIK map, ingest CLI. Full S&P 500 ingest: **341/341 ok** (after the XOM CIK fix).
 - **M3** — metric engine: 20 metrics + hand-computed golden tests, F-Score, Altman Z″, consistency metrics, applicability matrix, percentile + composite scorer, full pipeline (+convergence tests).
 - **M4** — repository queries (`load_snapshots`, `load_sectors`), sector enrichment (Wikipedia GICS → `sp500_sectors.tsv`), `screen` CLI, end-to-end DB→screen test.
-- **M5** — egui GUI + a full redesign: left rail (filters/presets/Start) → summary band → real results table (convergence pills, score badges, metric tinting, sortable, resizable) → right slide-over detail panel (metric percentile bars, gate checklist, "?" tooltips). Tooltips wired. Dark + warm-gold palette.
+- **M5** — egui GUI + full redesign (left rail → summary → results table → detail panel), tooltips wired, background Refresh (progress + cancel), data-health view, search filter, painter-drawn glyphs. Task 25 (advanced thresholds panel) is the only M5 item left.
+- **M6** — hardening: XOM CIK-succession fixed (universe row now points at historical CIK 34088; 20 years of fundamentals), full re-ingest verified 341/341 with prices current to 2026-08-27, QA pass documented in `docs/qa_us.md` (flagship separates quality-value names from trap probes), panic-free config loading (visible error surface instead of panic), README with formulas + disclaimer.
 
-**Test count: 36** across the workspace (metrics golden, config/parsing, screen pipeline, EDGAR normalize, providers, migrations, e2e, tooltips, backend). `./scripts/ci.sh` is green.
+**Test count: 40** across the workspace. `./scripts/ci.sh` is green.
 
 ---
 
@@ -120,11 +121,11 @@ Dead ends already ruled out (see `docs/data_findings.md`): Stooq (JS proof-of-wo
 ## 7. Known issues / limitations (be honest about these)
 
 - **S&P 500 universe is 341 tickers, not 503** — the Wikipedia→SEC join missed ~160 Nasdaq tickers (different URL pattern in the parse). Fix the universe generator or use a different source. Full-US (everything > $200m) is a *different*, larger universe file that hasn't been generated yet.
-- **XOM fails ingest** — CIK-succession (new entity 2115436 has no annual filings; history is at 34088). Need a former-CIK fallback.
+- ~~XOM fails ingest~~ **Fixed (M6):** universe row now points at historical CIK 34088 — 20 years of fundamentals, FY2025 included.
 - **Sparklines not implemented** — `egui_plot` is in `ss-app` deps but unused. The detail panel shows percentile bars + gate checklist, no 10y sparklines yet.
 - **Region is USA-only** in the UI (hardcoded "USA (Nordics in v2)").
-- **No README yet** (M6 task 27).
-- **`config/overrides/` mechanism not wired** into the GUI (only the TOML files themselves are read).
+- **Task 25 (advanced thresholds panel) still open** — `config/overrides/` mechanism not yet wired into the GUI.
+- **QA caveats** (see `docs/qa_us.md`): classic_deep_value is deliberately value-trap-prone (that's the flagship's job to filter); MO/IBM pass some presets on current financial health despite secular decline — screens measure financials, not business durability.
 
 ---
 

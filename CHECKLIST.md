@@ -38,9 +38,9 @@
 - [ ] 25. Settings + Advanced thresholds panel
 
 ## M6 — Hardening
-- [ ] 26. Full US ingest + manual QA pass
-- [ ] 27. Error surfaces + README
-- [ ] 28. Milestone: USA-only app
+- [X] 26. Full US ingest + manual QA pass
+- [X] 27. Error surfaces + README
+- [X] 28. Milestone: USA-only app
 
 ## M7 — Nordics
 - [ ] 29. Spike Nasdaq Nordic endpoints + ESEF coverage

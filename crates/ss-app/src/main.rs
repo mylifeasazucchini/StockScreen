@@ -115,19 +115,31 @@ struct App {
 impl App {
     fn new(config_dir: &str, db_path: &str) -> Self {
         let mut error = None;
+        let mut warnings: Vec<String> = Vec::new();
 
-        let metrics = load_metrics_config(&read(&format!("{config_dir}/metrics.toml")))
-            .map_err(|e| format!("metrics.toml: {e}"));
+        // Task 27: panic-free config loading — unreadable files degrade to
+        // defaults with a visible error instead of `panic!`.
+        let metrics = load_metrics_config(&read_lossy(
+            &format!("{config_dir}/metrics.toml"),
+            &mut warnings,
+        ))
+        .map_err(|e| format!("metrics.toml: {e}"));
         let presets = PRESET_NAMES
             .iter()
             .map(|n| {
-                load_preset(&read(&format!("{config_dir}/screens/{n}.toml")))
-                    .map(|p| (n.to_string(), p))
-                    .map_err(|e| format!("{n}: {e}"))
+                load_preset(&read_lossy(
+                    &format!("{config_dir}/screens/{n}.toml"),
+                    &mut warnings,
+                ))
+                .map(|p| (n.to_string(), p))
+                .map_err(|e| format!("{n}: {e}"))
             })
             .collect::<Result<Vec<_>, _>>();
-        let tooltips = Tooltips::from_toml(&read(&format!("{config_dir}/tooltips.toml")))
-            .map_err(|e| format!("tooltips.toml: {e}"));
+        let tooltips = Tooltips::from_toml(&read_lossy(
+            &format!("{config_dir}/tooltips.toml"),
+            &mut warnings,
+        ))
+        .map_err(|e| format!("tooltips.toml: {e}"));
 
         let (snapshots, sectors) = match Connection::open(db_path) {
             Ok(conn) => match (
@@ -155,6 +167,9 @@ impl App {
                     if error.is_none() {
                         error = Some(r);
                     }
+                }
+                if !warnings.is_empty() && error.is_none() {
+                    error = Some(format!("config warnings:\n{}", warnings.join("\n")));
                 }
                 (
                     MetricsConfig {
@@ -458,8 +473,16 @@ fn fmt_cap(v: f64) -> String {
     }
 }
 
-fn read(p: &str) -> String {
-    std::fs::read_to_string(p).unwrap_or_else(|e| panic!("read {p}: {e}"))
+/// Task 27: like `read` but never panics — pushes a message into `warnings`
+/// and returns an empty string so TOML parsing produces a precise error.
+fn read_lossy(p: &str, warnings: &mut Vec<String>) -> String {
+    match std::fs::read_to_string(p) {
+        Ok(s) => s,
+        Err(e) => {
+            warnings.push(format!("{p}: {e}"));
+            String::new()
+        }
+    }
 }
 
 fn now_unix() -> i64 {
