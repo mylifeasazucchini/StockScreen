@@ -3,10 +3,9 @@
 //! Schema (plan.md §5.2): `company`, `fundamentals_annual`, `price_daily`,
 //! `fx_rates`, `metric_cache`, `screen_runs`, `ingest_watermarks`.
 //!
-//! Migrations + repositories land in M3/M4. Nothing implemented yet.
+//! Repositories (M4) will layer query helpers over this. For M0, only the
+//! migration runner exists.
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn scaffolding_compiles() {}
-}
+pub mod migrate;
+
+pub use migrate::migrate;
